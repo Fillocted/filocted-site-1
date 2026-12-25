@@ -2,9 +2,68 @@
 <html lang="ro">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Filocted</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #dff3ff; --ink: #14213d; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #14213d; --ink: #eef8ff; } }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: "Trebuchet MS", sans-serif; }
+    header { padding: 24px; position: relative; z-index: 1; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.4rem, 4vw, 2.4rem); }
+    button { font: inherit; padding: 10px 16px; margin: 8px 8px 0 0; border: 2px solid var(--ink); border-radius: 8px; background: var(--bg); color: var(--ink); cursor: pointer; }
+    .l { position: fixed; left: 0; top: 0; width: 64px; height: 64px; display: grid; place-items: center; font-size: 40px; font-weight: bold; border-radius: 14px; color: #14213d; cursor: grab; touch-action: none; user-select: none; }
+  </style>
 </head>
 <body>
-  <h1>Yo! Big Bro site-ul meu funcționează.</h1>
+  <header>
+    <h1>Yo! Big Bro, site-ul meu funcționează.</h1>
+    <p>Prinde literele și aruncă-le.</p>
+    <button id="g">Oprește gravitația</button>
+    <button id="s">Amestecă</button>
+  </header>
+  <script>
+    const S = 64, colors = ['#ff6b6b', '#ffd166', '#06d6a0', '#8ecae6', '#cdb4ff'];
+    let gravity = 0.5;
+    const rnd = n => Math.random() * n;
+    const letters = [...'FILOCTED'].map((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'l';
+      el.textContent = c;
+      el.style.background = colors[i % colors.length];
+      document.body.append(el);
+      const p = { el, x: rnd(Math.max(innerWidth - S, 0)), y: rnd(innerHeight / 3), vx: rnd(6) - 3, vy: 0, held: false };
+      let lx, ly;
+      el.onpointerdown = e => { p.held = true; lx = e.clientX; ly = e.clientY; p.vx = p.vy = 0; el.setPointerCapture(e.pointerId); };
+      el.onpointermove = e => {
+        if (!p.held) return;
+        p.vx = e.clientX - lx; p.vy = e.clientY - ly;
+        p.x += p.vx; p.y += p.vy; lx = e.clientX; ly = e.clientY;
+      };
+      el.onpointerup = el.onpointercancel = () => p.held = false;
+      return p;
+    });
+
+    function frame() {
+      for (const p of letters) {
+        if (!p.held) {
+          p.vy += gravity; p.x += p.vx; p.y += p.vy;
+          const mx = innerWidth - S, my = innerHeight - S;
+          if (p.x < 0 || p.x > mx) { p.x = Math.max(0, Math.min(p.x, mx)); p.vx *= -0.8; }
+          if (p.y < 0 || p.y > my) {
+            p.y = Math.max(0, Math.min(p.y, my)); p.vy *= -0.7; p.vx *= 0.98;
+          }
+        }
+        p.el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.x / 4}deg)`;
+      }
+      requestAnimationFrame(frame);
+    }
+    frame();
+
+    g.onclick = () => {
+      gravity = gravity ? 0 : 0.5;
+      g.textContent = gravity ? 'Oprește gravitația' : 'Pornește gravitația';
+    };
+    s.onclick = () => letters.forEach(p => { p.vx = rnd(30) - 15; p.vy = -rnd(20); });
+  </script>
 </body>
 </html>
